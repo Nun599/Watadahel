@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Aug 19, 2026 at 10:27 AM
+-- Generation Time: Aug 19, 2026 at 01:58 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.0.30
 
@@ -81,7 +81,23 @@ INSERT INTO `activity_logs` (`log_id`, `user_id`, `action`, `module`, `descripti
 (36, 9, 'teachers', 'Assigned subject to teacher', 'Assigned AP8 to Jay Nunez', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 08:24:25'),
 (37, NULL, 'auth', 'Failed Login', 'Failed login attempt for: teacherjay', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 08:24:45'),
 (38, 20, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 08:24:53'),
-(39, 9, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 08:25:48');
+(39, 9, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 08:25:48'),
+(40, 9, 'teachers', 'Assigned section adviser', 'Set Jay Nunez as adviser of 7-C', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 09:18:44'),
+(41, 9, 'teachers', 'Assigned section adviser', 'Set Jay Nunez as adviser of 7-B', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 09:19:21'),
+(42, 9, 'teachers', 'Assigned section adviser', 'Set Yisoo Evangelista as adviser of 7-A', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 09:32:38'),
+(43, 20, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 09:33:15'),
+(44, 9, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 09:33:41'),
+(45, 20, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 09:34:57'),
+(46, 9, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 09:36:09'),
+(47, 20, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 09:54:55'),
+(48, 9, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 10:04:38'),
+(49, 9, 'enrollment', 'Created enrollment', 'Enrolled student ID: 21 for school year: 2', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 10:06:04'),
+(50, 9, 'enrollment', 'Email failed', 'Failed to send email to: jaynunez017@gmail.com - Email could not be sent. Mailer Error: SMTP Error: Could not authenticate.', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 10:06:25'),
+(51, 9, 'enrollment', 'Approved enrollment', 'Approved enrollment ID: 19 for student: Dela Cruz, fra', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 10:06:25'),
+(52, NULL, 'student', 'Student Portal Login', 'Student 110100100005 logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 10:56:08'),
+(53, NULL, 'student', 'Student Portal Login', 'Student 110100100005 logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 11:39:17'),
+(54, 9, 'auth', 'Login', 'User logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 11:39:32'),
+(55, NULL, 'student', 'Student Portal Login', 'Student 110100100052 logged in', '::1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 Edg/151.0.0.0', '2026-08-19 11:57:23');
 
 -- --------------------------------------------------------
 
@@ -106,9 +122,9 @@ CREATE TABLE `ai_analysis` (
 --
 
 INSERT INTO `ai_analysis` (`analysis_id`, `student_id`, `school_year_id`, `term`, `performance_score`, `risk_level`, `analysis_data`, `recommendations`, `generated_at`) VALUES
-(1, 18, 2, 'Overall', 82.00, 'Low', '{\"average\":82,\"min_grade\":\"82.00\",\"max_grade\":\"82.00\",\"subject_count\":1}', 'Student is performing at expected level.', '2026-08-19 07:53:44'),
-(2, 5, 2, 'Overall', 82.00, 'Low', '{\"average\":82,\"min_grade\":\"82.00\",\"max_grade\":\"82.00\",\"subject_count\":1}', 'Student is performing at expected level.', '2026-08-19 07:53:44'),
-(3, 7, 2, 'Overall', 60.00, 'High', '{\"average\":60,\"min_grade\":\"60.00\",\"max_grade\":\"60.00\",\"subject_count\":1}', 'Student needs immediate academic intervention. Schedule parent-teacher conference. Additional remedial classes recommended.', '2026-08-19 07:53:44');
+(1, 18, 2, 'Overall', 82.00, 'Low', '{\"average\":82,\"min_grade\":\"82.00\",\"max_grade\":\"82.00\",\"subject_count\":1}', 'Student is performing at expected level.', '2026-08-19 11:39:41'),
+(2, 5, 2, 'Overall', 82.00, 'Low', '{\"average\":82,\"min_grade\":\"82.00\",\"max_grade\":\"82.00\",\"subject_count\":1}', 'Student is performing at expected level.', '2026-08-19 11:39:41'),
+(3, 7, 2, 'Overall', 60.00, 'High', '{\"average\":60,\"min_grade\":\"60.00\",\"max_grade\":\"60.00\",\"subject_count\":1}', 'Student needs immediate academic intervention. Schedule parent-teacher conference. Additional remedial classes recommended.', '2026-08-19 11:39:41');
 
 -- --------------------------------------------------------
 
@@ -164,7 +180,8 @@ INSERT INTO `enrollments` (`enrollment_id`, `student_id`, `school_year_id`, `gra
 (15, 16, 2, 'Grade 11', 'GAS', 89, '2026-08-16', 'Approved', 9, NULL, '2026-08-16 11:12:34', '2026-08-16 11:12:44'),
 (16, 18, 2, 'Grade 7', '', 45, '2026-08-16', 'Approved', 9, NULL, '2026-08-16 11:18:30', '2026-08-16 11:18:37'),
 (17, 19, 2, 'Grade 9', '', 50, '2026-08-16', 'Approved', 9, NULL, '2026-08-16 11:26:55', '2026-08-16 11:27:00'),
-(18, 20, 2, 'Grade 8', '', 47, '2026-08-19', 'Approved', 9, NULL, '2026-08-19 08:23:27', '2026-08-19 08:23:41');
+(18, 20, 2, 'Grade 8', '', 47, '2026-08-19', 'Approved', 9, NULL, '2026-08-19 08:23:27', '2026-08-19 08:23:41'),
+(19, 21, 2, 'Grade 11', 'GAS', 91, '2026-08-19', 'Approved', 9, NULL, '2026-08-19 10:06:04', '2026-08-19 10:06:22');
 
 -- --------------------------------------------------------
 
@@ -323,9 +340,9 @@ CREATE TABLE `sections` (
 --
 
 INSERT INTO `sections` (`section_id`, `section_name`, `strand`, `grade_level`, `is_senior_high`, `academic_year`, `adviser_id`, `capacity`, `current_enrollment`, `is_active`, `created_at`, `updated_at`) VALUES
-(44, '7-A', NULL, 'Grade 7', 0, '2025-2026', NULL, 45, 0, 1, '2026-07-23 07:34:04', '2026-07-23 07:34:04'),
-(45, '7-B', NULL, 'Grade 7', 0, '2025-2026', NULL, 45, 3, 1, '2026-07-23 07:34:04', '2026-08-16 11:21:06'),
-(46, '7-C', NULL, 'Grade 7', 0, '2025-2026', NULL, 45, 0, 1, '2026-07-23 07:34:04', '2026-08-16 07:48:50'),
+(44, '7-A', NULL, 'Grade 7', 0, '2025-2026', 19, 45, 0, 1, '2026-07-23 07:34:04', '2026-08-19 09:32:38'),
+(45, '7-B', NULL, 'Grade 7', 0, '2025-2026', 20, 45, 3, 1, '2026-07-23 07:34:04', '2026-08-19 09:19:21'),
+(46, '7-C', NULL, 'Grade 7', 0, '2025-2026', 20, 45, 0, 1, '2026-07-23 07:34:04', '2026-08-19 09:18:44'),
 (47, '8-A', NULL, 'Grade 8', 0, '2025-2026', NULL, 45, 3, 1, '2026-07-23 07:34:04', '2026-08-19 08:23:41'),
 (48, '8-B', NULL, 'Grade 8', 0, '2025-2026', NULL, 45, 0, 1, '2026-07-23 07:34:04', '2026-07-23 07:34:04'),
 (49, '9-A', NULL, 'Grade 9', 0, '2025-2026', NULL, 45, 1, 1, '2026-07-23 07:34:04', '2026-08-16 11:08:53'),
@@ -334,7 +351,7 @@ INSERT INTO `sections` (`section_id`, `section_name`, `strand`, `grade_level`, `
 (52, '10-B', NULL, 'Grade 10', 0, '2025-2026', NULL, 45, 0, 1, '2026-07-23 07:34:04', '2026-08-16 08:54:31'),
 (89, '11-GAS A', 'GAS', 'Grade 11', 1, '2025-2026', NULL, 40, 1, 1, '2026-08-15 09:48:56', '2026-08-16 11:14:29'),
 (90, '11-GAS B', 'GAS', 'Grade 11', 1, '2025-2026', NULL, 40, 0, 1, '2026-08-15 09:48:56', '2026-08-15 09:48:56'),
-(91, '11-GAS C', 'GAS', 'Grade 11', 1, '2025-2026', NULL, 40, 0, 1, '2026-08-15 09:48:56', '2026-08-15 09:48:56'),
+(91, '11-GAS C', 'GAS', 'Grade 11', 1, '2025-2026', NULL, 40, 1, 1, '2026-08-15 09:48:56', '2026-08-19 10:06:22'),
 (92, '12-GAS A', 'GAS', 'Grade 12', 1, '2025-2026', NULL, 40, 0, 1, '2026-08-15 09:48:56', '2026-08-15 09:48:56'),
 (93, '12-GAS B', 'GAS', 'Grade 12', 1, '2025-2026', NULL, 40, 0, 1, '2026-08-15 09:48:56', '2026-08-15 09:48:56'),
 (94, '12-GAS C', 'GAS', 'Grade 12', 1, '2025-2026', NULL, 40, 0, 1, '2026-08-15 09:48:56', '2026-08-15 09:48:56'),
@@ -393,7 +410,8 @@ INSERT INTO `students` (`student_id`, `lrn`, `first_name`, `last_name`, `middle_
 (16, '123456789021', 'Oleg', 'Omaga', 'Alexander', '2026-08-16', 'Male', '09123456789', 'jaynunez017@gmail.com', NULL, 'alexa', 'John V.', '09072719163', 'Grade 11', 'GAS', 89, 2, 'Enrolled', NULL, 1, '2026-08-16 11:12:34', '2026-08-16 11:12:44'),
 (18, '110100100005', 'Oleg', 'Nunez', 'Mendoza', '2026-08-16', 'Male', '09123456789', 'jaynunez017@gmail.com', NULL, 'alexa', 'John V.', '09072719163', 'Grade 7', '', 45, 2, 'Enrolled', NULL, 1, '2026-08-16 11:18:30', '2026-08-16 11:18:37'),
 (19, '424242425252', 'Oleg', 'Nunez', 'Mendoza', '2026-08-16', 'Female', '09123456789', 'jaynunez017@gmail.com', NULL, 'alexa', 'John V.', '09072719163', 'Grade 9', '', 50, 2, 'Enrolled', NULL, 1, '2026-08-16 11:26:55', '2026-08-16 11:27:00'),
-(20, '117281100330', 'Mark', 'Dela Cruz', 'Mendoza', '0012-12-12', 'Female', '09946832063', 'jaynunez017@gmail.com', NULL, 'ASD', 'Maria Dela Cruz', '09123456788', 'Grade 8', '', 47, 2, 'Enrolled', NULL, 1, '2026-08-19 08:23:27', '2026-08-19 08:23:41');
+(20, '117281100330', 'Mark', 'Dela Cruz', 'Mendoza', '0012-12-12', 'Female', '09946832063', 'jaynunez017@gmail.com', NULL, 'ASD', 'Maria Dela Cruz', '09123456788', 'Grade 8', '', 47, 2, 'Enrolled', NULL, 1, '2026-08-19 08:23:27', '2026-08-19 08:23:41'),
+(21, '117281100331', 'fra', 'Dela Cruz', 'Mendoza', '0012-12-12', 'Male', '09946832063', 'jaynunez017@gmail.com', NULL, 'sad', 'Maria Dela Cruz', '09123456788', 'Grade 11', 'GAS', 91, 2, 'Enrolled', NULL, 1, '2026-08-19 10:06:04', '2026-08-19 10:06:22');
 
 -- --------------------------------------------------------
 
@@ -628,11 +646,11 @@ CREATE TABLE `users` (
 INSERT INTO `users` (`user_id`, `username`, `password_hash`, `email`, `profile_image`, `first_name`, `last_name`, `middle_name`, `role_id`, `is_active`, `last_login`, `created_at`, `updated_at`, `prc_license_number`, `specialization`, `years_experience`, `qualification_status`, `can_handle_shs`) VALUES
 (5, 'student', '$2y$10$fi2oWPQZXeoW4uE0X2rciuioiKHx5uAy0hdZYltTTb53T9c/jDuHi', 'yajiimnida@gmail.com', NULL, 'Jay', 'Nuñez', NULL, 4, 1, '2026-07-29 12:39:09', '2026-07-21 06:18:19', '2026-07-29 04:39:09', NULL, NULL, 0, 'Pending', 0),
 (7, 'teacher1', '$2y$10$QFGOz5sEfqtzrqv.VOOnU.YWfE/WlHCOcDlX6N1bI4GR3QRtdr3uC', 'ASD@GMAIL.COM', NULL, 'ASD', 'ASD', 'ASD', 3, 0, '2026-07-23 16:39:14', '2026-07-22 03:46:19', '2026-07-26 10:13:25', NULL, NULL, 0, 'Pending', 0),
-(9, 'admin', '$2y$10$XFfjQBFUro0h.HWyFDNOweVoCJighddN3NNSB8yaOb.Zjnm0Vb97S', 'admin@egradepro.com', 'admin_9_1785390821.png', 'System', 'Administrator', '', 1, 1, '2026-08-19 16:25:48', '2026-07-23 05:55:27', '2026-08-19 08:25:48', NULL, NULL, 0, 'Pending', 0),
+(9, 'admin', '$2y$10$XFfjQBFUro0h.HWyFDNOweVoCJighddN3NNSB8yaOb.Zjnm0Vb97S', 'admin@egradepro.com', 'admin_9_1785390821.png', 'System', 'Administrator', '', 1, 1, '2026-08-19 19:39:32', '2026-07-23 05:55:27', '2026-08-19 11:39:32', NULL, NULL, 0, 'Pending', 0),
 (11, 'teacher2', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'teacher1@school.com', NULL, 'Maria', 'Santos', NULL, 3, 0, NULL, '2026-07-23 08:27:27', '2026-07-26 10:13:34', NULL, NULL, 0, 'Pending', 0),
 (18, 'teacher65', '$2y$10$REuxshHzq1wegfECO8rsauXNGmwTnHUil3Noo83ME7tnkuoOlQ/qG', 'asdasdad@gmail.com', NULL, 'Francis', 'Tejada', 'T.', 3, 1, NULL, '2026-08-15 09:16:40', '2026-08-15 09:16:40', '123123', 'Filipino', 1, 'Qualified', 0),
 (19, 'yohei', '$2y$10$JTWpZTnY6qu1TcZZtqkGMe/ewm5G9GJ/ci/onJRikMlbjrUw0GJ.m', 'mark.evang22@gmail.com', NULL, 'Yisoo', 'Evangelista', 'Mendoza', 3, 1, '2026-08-16 18:09:12', '2026-08-15 11:40:53', '2026-08-16 10:09:12', '654687', 'English', 3, 'Qualified', 1),
-(20, 'teacherjay', '$2y$10$YnpKjkRVl7t/JqMZaqEpzOOF6/VF09fzh1bgSqxZeL.mfVHtL5BrS', 'jaynunez017@gmail.com', NULL, 'Jay', 'Nunez', 'Mendoza', 3, 1, '2026-08-19 16:24:53', '2026-08-16 08:59:32', '2026-08-19 08:24:53', '123123', 'Music', 1, 'Qualified', 0);
+(20, 'teacherjay', '$2y$10$YnpKjkRVl7t/JqMZaqEpzOOF6/VF09fzh1bgSqxZeL.mfVHtL5BrS', 'jaynunez017@gmail.com', NULL, 'Jay', 'Nunez', 'Mendoza', 3, 1, '2026-08-19 17:54:55', '2026-08-16 08:59:32', '2026-08-19 09:54:55', '123123', 'Music', 1, 'Qualified', 0);
 
 -- --------------------------------------------------------
 
@@ -860,7 +878,7 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `activity_logs`
 --
 ALTER TABLE `activity_logs`
-  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
+  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=56;
 
 --
 -- AUTO_INCREMENT for table `ai_analysis`
@@ -878,7 +896,7 @@ ALTER TABLE `attendance`
 -- AUTO_INCREMENT for table `enrollments`
 --
 ALTER TABLE `enrollments`
-  MODIFY `enrollment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+  MODIFY `enrollment_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
 --
 -- AUTO_INCREMENT for table `grades`
@@ -890,7 +908,7 @@ ALTER TABLE `grades`
 -- AUTO_INCREMENT for table `notifications`
 --
 ALTER TABLE `notifications`
-  MODIFY `notification_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
+  MODIFY `notification_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 
 --
 -- AUTO_INCREMENT for table `reports`
@@ -920,7 +938,7 @@ ALTER TABLE `sections`
 -- AUTO_INCREMENT for table `students`
 --
 ALTER TABLE `students`
-  MODIFY `student_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `student_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
 -- AUTO_INCREMENT for table `system_settings`

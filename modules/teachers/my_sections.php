@@ -40,12 +40,14 @@ $teacher = getRecord("SELECT * FROM users WHERE user_id = ?", [$teacher_id]);
 // ============================================================
 $my_sections = getRecords("
     SELECT DISTINCT s.section_id, s.section_name, s.grade_level, s.strand, s.capacity, s.current_enrollment,
+           CONCAT(adv.last_name, ', ', adv.first_name) AS adviser_name,
            (SELECT COUNT(*) FROM enrollments e 
             WHERE e.section_id = s.section_id 
             AND e.school_year_id = ? 
             AND e.enrollment_status = 'Approved') as actual_enrollment
     FROM sections s
     JOIN teacher_subjects ts ON s.section_id = ts.section_id
+    LEFT JOIN users adv ON s.adviser_id = adv.user_id
     WHERE s.is_active = 1 
     AND ts.teacher_id = ?
     AND ts.school_year_id = ?
@@ -75,7 +77,12 @@ $section_students = [];
 $grade_data = [];
 
 if ($selected_section > 0) {
-    $section_info = getRecord("SELECT * FROM sections WHERE section_id = ?", [$selected_section]);
+    $section_info = getRecord("
+        SELECT sec.*, CONCAT(adv.last_name, ', ', adv.first_name) AS adviser_name
+        FROM sections sec
+        LEFT JOIN users adv ON sec.adviser_id = adv.user_id
+        WHERE sec.section_id = ?
+    ", [$selected_section]);
     
     if ($section_info) {
         // Get subjects assigned to this teacher for this section
@@ -380,6 +387,9 @@ include '../../includes/header.php';
                                                 <?php echo $sec['actual_enrollment'] ?? 0; ?>/<?php echo $sec['capacity'] ?? 45; ?> students
                                             </span>
                                         </div>
+                                        <div class="text-muted small mt-1">
+                                            <i class="fas fa-chalkboard-teacher me-1"></i><?php echo htmlspecialchars($sec['adviser_name'] ?? 'No adviser'); ?>
+                                        </div>
                                         <?php if ($is_selected): ?>
                                             <span class="badge bg-primary mt-1">Viewing</span>
                                         <?php endif; ?>
@@ -406,6 +416,10 @@ include '../../includes/header.php';
                         <span class="badge bg-info"><?php echo htmlspecialchars($section_info['strand']); ?></span>
                     <?php endif; ?>
                     <span class="badge bg-secondary ms-2"><?php echo count($section_students); ?> students</span>
+                    <div class="mt-1" style="font-size: 13px; font-weight: 400; color: #888;">
+                        <i class="fas fa-chalkboard-teacher me-1"></i> Adviser:
+                        <?php echo htmlspecialchars($section_info['adviser_name'] ?? 'Not yet assigned'); ?>
+                    </div>
                 </h5>
                 <div>
                     <a href="?grade=<?php echo urlencode($selected_grade); ?>&section_id=0&subject_code=" class="btn btn-sm btn-outline-secondary">

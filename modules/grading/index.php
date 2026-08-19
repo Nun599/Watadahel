@@ -31,6 +31,16 @@ if (!$active_sy) {
     exit;
 }
 
+// ============================================================
+// ADMINISTRATOR: view-only Grade Management (Grade Level → Section →
+// Students → View Student). Admins are not assigned to teacher_subjects,
+// so they get their own drill-down instead of the teacher encoding flow below.
+// ============================================================
+if (hasRole('Administrator')) {
+    require_once __DIR__ . '/admin_view.php';
+    exit;
+}
+
 $teacher_id = $_SESSION['user_id'];
 $step = isset($_GET['step']) ? intval($_GET['step']) : 1;
 $selected_grade = isset($_GET['grade']) ? sanitize($_GET['grade']) : '';

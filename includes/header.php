@@ -192,10 +192,6 @@
                     <!-- MANAGEMENT -->
                     <?php if (hasAnyRole(['Administrator', 'Registrar'])): ?>
                         <div class="nav-item">
-                            <span class="nav-link text-uppercase small fw-bold text-white-50"
-                                style="font-size: 11px; padding: 10px 15px 5px; border-bottom: none;">
-                                <i class="fas fa-chevron-right"></i> MANAGEMENT
-                            </span>
                         </div>
                         <a href="<?php echo BASE_URL; ?>modules/teachers/index.php"
                             class="nav-link <?php echo $current_page == 'teachers' ? 'active' : ''; ?>">
@@ -219,10 +215,6 @@
                     <!-- ACADEMICS -->
                     <?php if (hasAnyRole(['Administrator', 'Teacher'])): ?>
                         <div class="nav-item">
-                            <span class="nav-link text-uppercase small fw-bold text-white-50"
-                                style="font-size: 11px; padding: 10px 15px 5px; border-bottom: none;">
-                                <i class="fas fa-chevron-right"></i> ACADEMICS
-                            </span>
                         </div>
                         <a href="<?php echo BASE_URL; ?>modules/grading/index.php"
                             class="nav-link <?php echo $current_page == 'grading' ? 'active' : ''; ?>">
@@ -248,10 +240,6 @@
                     <!-- SYSTEM -->
                     <?php if (hasRole('Administrator')): ?>
                         <div class="nav-item">
-                            <span class="nav-link text-uppercase small fw-bold text-white-50"
-                                style="font-size: 11px; padding: 10px 15px 5px; border-bottom: none;">
-                                <i class="fas fa-chevron-right"></i> SYSTEM
-                            </span>
                         </div>
                         <a href="<?php echo BASE_URL; ?>modules/users/index.php"
                             class="nav-link <?php echo $current_page == 'users' ? 'active' : ''; ?>">

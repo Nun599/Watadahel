@@ -2,7 +2,10 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 // modules/reports/index.php
-// Report generation
+// Reports landing page — the Live Reports dashboard + the report
+// generation form. Actual report output happens in generate.php
+// (opened in a new tab), so this page never has to render a full
+// report inline; it just stays the dashboard.
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/auth.php';
@@ -29,378 +32,12 @@ $sections = getRecords("SELECT section_id, section_name, grade_level FROM sectio
 // Get grade levels
 $grade_levels = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'];
 
-// Handle report generation
-$generated_report = null;
+// Pre-fill the Generate Report form when arriving with query params
+// (e.g. a "Generate Report" link from the At-Risk Students page).
 $report_type = isset($_GET['report_type']) ? sanitize($_GET['report_type']) : '';
 $section_id = isset($_GET['section_id']) ? intval($_GET['section_id']) : 0;
 $grade_level = isset($_GET['grade_level']) ? sanitize($_GET['grade_level']) : '';
 $student_id = isset($_GET['student_id']) ? intval($_GET['student_id']) : 0;
-
-if ($report_type && ($section_id || $grade_level || $student_id)) {
-    ob_start();
-    
-    switch ($report_type) {
-        case 'sf1':
-            generateSF1($section_id, $grade_level);
-            break;
-        case 'sf5':
-            generateSF5($section_id);
-            break;
-        case 'sf9':
-            generateSF9($student_id);
-            break;
-        case 'grade_summary':
-            generateGradeSummary($section_id);
-            break;
-        case 'report_card':
-            generateReportCard($student_id);
-            break;
-    }
-    
-    $generated_report = ob_get_clean();
-}
-
-// Function to generate SF1 - School Register
-function generateSF1($section_id, $grade_level) {
-    ?>
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <title>SF1 - School Register</title>
-        <style>
-            body { font-family: Arial, sans-serif; font-size: 12px; }
-            .header { text-align: center; margin-bottom: 20px; }
-            .header h2 { margin: 0; }
-            .header p { margin: 5px 0; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            table th, table td { border: 1px solid #000; padding: 5px; text-align: left; }
-            table th { background: #f0f0f0; }
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h2>DEPARTMENT OF EDUCATION</h2>
-            <h3>SCHOOL FORM 1 (SF1) - School Register</h3>
-            <p><strong>Imelda Integrated Secondary School</strong></p>
-            <p>School Year: <?php echo date('Y') . '-' . (date('Y') + 1); ?></p>
-            <?php if ($section_id): ?>
-                <?php $section = getRecord("SELECT section_name, grade_level FROM sections WHERE section_id = ?", [$section_id]); ?>
-                <p>Section: <?php echo htmlspecialchars($section['section_name'] ?? 'N/A'); ?></p>
-                <p>Grade Level: <?php echo htmlspecialchars($section['grade_level'] ?? 'N/A'); ?></p>
-            <?php elseif ($grade_level): ?>
-                <p>Grade Level: <?php echo htmlspecialchars($grade_level); ?></p>
-            <?php endif; ?>
-        </div>
-        
-        <table>
-            <thead>
-                <tr>
-                    <th>No.</th>
-                    <th>LRN</th>
-                    <th>Student Name</th>
-                    <th>Birth Date</th>
-                    <th>Gender</th>
-                    <th>Guardian</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php
-                $sql = "SELECT s.*, e.enrollment_status 
-                        FROM students s 
-                        JOIN enrollments e ON s.student_id = e.student_id 
-                        WHERE s.is_active = 1 AND e.enrollment_status = 'Approved'";
-                $params = [];
-                
-                if ($section_id) {
-                    $sql .= " AND e.section_id = ?";
-                    $params[] = $section_id;
-                }
-                if ($grade_level) {
-                    $sql .= " AND s.grade_level = ?";
-                    $params[] = $grade_level;
-                }
-                
-                $sql .= " ORDER BY s.last_name, s.first_name";
-                $students = getRecords($sql, $params);
-                
-                $counter = 1;
-                foreach ($students as $student):
-                ?>
-                <tr>
-                    <td><?php echo $counter++; ?></td>
-                    <td><?php echo htmlspecialchars($student['lrn']); ?></td>
-                    <td><?php echo htmlspecialchars($student['last_name'] . ', ' . $student['first_name']); ?></td>
-                    <td><?php echo date('Y-m-d', strtotime($student['birth_date'])); ?></td>
-                    <td><?php echo $student['gender']; ?></td>
-                    <td><?php echo htmlspecialchars($student['guardian_name'] ?? ''); ?></td>
-                    <td><?php echo $student['enrollment_status']; ?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-            <tfoot>
-                <tr>
-                    <td colspan="7"><strong>Total: <?php echo count($students); ?> students</strong></td>
-                </tr>
-            </tfoot>
-        </table>
-    </body>
-    </html>
-    <?php
-}
-
-// Function to generate SF5 - Report on Promotion and Learning Progress
-function generateSF5($section_id) {
-    ?>
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <title>SF5 - Report on Promotion</title>
-        <style>
-            body { font-family: Arial, sans-serif; font-size: 12px; }
-            .header { text-align: center; margin-bottom: 20px; }
-            .header h2 { margin: 0; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            table th, table td { border: 1px solid #000; padding: 5px; text-align: center; }
-            table th { background: #f0f0f0; }
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h2>DEPARTMENT OF EDUCATION</h2>
-            <h3>SCHOOL FORM 5 (SF5) - Report on Promotion and Learning Progress</h3>
-            <p><strong>Imelda Integrated Secondary School</strong></p>
-            <p>School Year: <?php echo date('Y') . '-' . (date('Y') + 1); ?></p>
-            <?php if ($section_id): ?>
-                <?php $section = getRecord("SELECT section_name, grade_level FROM sections WHERE section_id = ?", [$section_id]); ?>
-                <p>Section: <?php echo htmlspecialchars($section['section_name'] ?? 'N/A'); ?></p>
-                <p>Grade Level: <?php echo htmlspecialchars($section['grade_level'] ?? 'N/A'); ?></p>
-            <?php endif; ?>
-        </div>
-        
-        <table>
-            <thead>
-                <tr>
-                    <th>No.</th>
-                    <th>LRN</th>
-                    <th>Student Name</th>
-                    <th>Average</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php
-                $sql = "SELECT s.student_id, s.lrn, s.first_name, s.last_name,
-                               AVG(g.final_grade) as average
-                        FROM students s 
-                        JOIN enrollments e ON s.student_id = e.student_id
-                        JOIN grades g ON s.student_id = g.student_id
-                        WHERE s.is_active = 1 AND e.enrollment_status = 'Approved'";
-                $params = [];
-                
-                if ($section_id) {
-                    $sql .= " AND e.section_id = ?";
-                    $params[] = $section_id;
-                }
-                
-                $sql .= " GROUP BY s.student_id ORDER BY s.last_name, s.first_name";
-                $students = getRecords($sql, $params);
-                
-                $counter = 1;
-                foreach ($students as $student):
-                    $avg = round($student['average'] ?? 0, 2);
-                    $status = $avg >= 75 ? 'Promoted' : 'Retained';
-                ?>
-                <tr>
-                    <td><?php echo $counter++; ?></td>
-                    <td><?php echo htmlspecialchars($student['lrn']); ?></td>
-                    <td><?php echo htmlspecialchars($student['last_name'] . ', ' . $student['first_name']); ?></td>
-                    <td><?php echo number_format($avg, 2); ?></td>
-                    <td><?php echo $status; ?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </body>
-    </html>
-    <?php
-}
-
-// Function to generate SF9 - Report Card
-function generateSF9($student_id) {
-    ?>
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <title>SF9 - Report Card</title>
-        <style>
-            body { font-family: Arial, sans-serif; font-size: 12px; }
-            .header { text-align: center; margin-bottom: 20px; }
-            .header h2 { margin: 0; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            table th, table td { border: 1px solid #000; padding: 5px; text-align: center; }
-            table th { background: #f0f0f0; }
-        </style>
-    </head>
-    <body>
-        <?php
-        $student = getRecord("SELECT * FROM students WHERE student_id = ? AND is_active = 1", [$student_id]);
-        if (!$student) return;
-        ?>
-        <div class="header">
-            <h2>DEPARTMENT OF EDUCATION</h2>
-            <h3>SCHOOL FORM 9 (SF9) - Report Card</h3>
-            <p><strong>Imelda Integrated Secondary School</strong></p>
-            <p>School Year: <?php echo date('Y') . '-' . (date('Y') + 1); ?></p>
-        </div>
-        
-        <div style="margin-bottom: 15px;">
-            <p><strong>Student Name:</strong> <?php echo htmlspecialchars($student['last_name'] . ', ' . $student['first_name']); ?></p>
-            <p><strong>LRN:</strong> <?php echo htmlspecialchars($student['lrn']); ?></p>
-            <p><strong>Grade Level:</strong> <?php echo htmlspecialchars($student['grade_level']); ?></p>
-        </div>
-        
-        <table>
-            <thead>
-                <tr>
-                    <th>Subject</th>
-                    <th>1st Quarter</th>
-                    <th>2nd Quarter</th>
-                    <th>3rd Quarter</th>
-                    <th>4th Quarter</th>
-                    <th>Final Average</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php
-                $grades = getRecords("
-                    SELECT sub.subject_name, g.term, g.final_grade 
-                    FROM grades g 
-                    JOIN subjects sub ON g.subject_code = sub.subject_code 
-                    WHERE g.student_id = ? 
-                    ORDER BY sub.subject_name",
-                    [$student_id]
-                );
-                
-                // Group by subject
-                $subject_grades = [];
-                foreach ($grades as $g) {
-                    $subject_grades[$g['subject_name']][$g['term']] = $g['final_grade'];
-                }
-                
-                $subjects = ['1st Quarter', '2nd Quarter', '3rd Quarter', '4th Quarter'];
-                foreach ($subject_grades as $subject => $grades_by_term):
-                    $averages = [];
-                    foreach ($subjects as $term) {
-                        $averages[] = $grades_by_term[$term] ?? '';
-                    }
-                    $final_avg = array_sum(array_filter($averages)) / count(array_filter($averages));
-                ?>
-                <tr>
-                    <td><?php echo htmlspecialchars($subject); ?></td>
-                    <?php foreach ($subjects as $term): ?>
-                        <td><?php echo isset($grades_by_term[$term]) ? number_format($grades_by_term[$term], 2) : '-'; ?></td>
-                    <?php endforeach; ?>
-                    <td><?php echo $final_avg ? number_format($final_avg, 2) : '-'; ?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </body>
-    </html>
-    <?php
-}
-
-// Function to generate Grade Summary
-function generateGradeSummary($section_id) {
-    ?>
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <title>Grade Summary</title>
-        <style>
-            body { font-family: Arial, sans-serif; font-size: 12px; }
-            .header { text-align: center; margin-bottom: 20px; }
-            .header h2 { margin: 0; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            table th, table td { border: 1px solid #000; padding: 5px; text-align: center; }
-            table th { background: #f0f0f0; }
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h2>GRADE SUMMARY</h2>
-            <p><strong>Imelda Integrated Secondary School</strong></p>
-            <p>School Year: <?php echo date('Y') . '-' . (date('Y') + 1); ?></p>
-            <?php if ($section_id): ?>
-                <?php $section = getRecord("SELECT section_name, grade_level FROM sections WHERE section_id = ?", [$section_id]); ?>
-                <p>Section: <?php echo htmlspecialchars($section['section_name'] ?? 'N/A'); ?></p>
-            <?php endif; ?>
-        </div>
-        
-        <table>
-            <thead>
-                <tr>
-                    <th>No.</th>
-                    <th>LRN</th>
-                    <th>Student Name</th>
-                    <th>Average</th>
-                    <th>Passing</th>
-                    <th>Remarks</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php
-                $sql = "SELECT s.student_id, s.lrn, s.first_name, s.last_name,
-                               AVG(g.final_grade) as average
-                        FROM students s 
-                        JOIN enrollments e ON s.student_id = e.student_id
-                        JOIN grades g ON s.student_id = g.student_id
-                        WHERE s.is_active = 1 AND e.enrollment_status = 'Approved'";
-                $params = [];
-                
-                if ($section_id) {
-                    $sql .= " AND e.section_id = ?";
-                    $params[] = $section_id;
-                }
-                
-                $sql .= " GROUP BY s.student_id ORDER BY s.last_name, s.first_name";
-                $students = getRecords($sql, $params);
-                
-                $counter = 1;
-                $passing_count = 0;
-                foreach ($students as $student):
-                    $avg = round($student['average'] ?? 0, 2);
-                    $is_passing = $avg >= 75;
-                    if ($is_passing) $passing_count++;
-                    $remarks = $is_passing ? 'Passed' : 'Failed';
-                ?>
-                <tr>
-                    <td><?php echo $counter++; ?></td>
-                    <td><?php echo htmlspecialchars($student['lrn']); ?></td>
-                    <td><?php echo htmlspecialchars($student['last_name'] . ', ' . $student['first_name']); ?></td>
-                    <td><?php echo number_format($avg, 2); ?></td>
-                    <td><?php echo $is_passing ? 'Yes' : 'No'; ?></td>
-                    <td><?php echo $remarks; ?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-            <tfoot>
-                <tr>
-                    <td colspan="3"><strong>Total: <?php echo count($students); ?> students</strong></td>
-                    <td colspan="3"><strong>Passing: <?php echo $passing_count; ?> (<?php echo count($students) > 0 ? round(($passing_count / count($students)) * 100, 2) : 0; ?>%)</strong></td>
-                </tr>
-            </tfoot>
-        </table>
-    </body>
-    </html>
-    <?php
-}
-
-// Function to generate Report Card
-function generateReportCard($student_id) {
-    generateSF9($student_id);
-}
 
 include '../../includes/header.php';
 ?>
@@ -413,11 +50,174 @@ include '../../includes/header.php';
     </div>
 </div>
 
+<!-- ============================================================ -->
+<!-- LIVE REPORTS — realtime operational dashboard (connected to DB via AJAX) -->
+<!-- Simplified into an accordion so each section only shows when opened. -->
+<!-- ============================================================ -->
+<div class="card shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0">
+            <i class="fas fa-satellite-dish text-success me-2"></i>Live Reports
+            <span class="badge bg-success ms-2" id="liveStatusBadge">
+                <span class="spinner-grow spinner-grow-sm" style="width:.5rem;height:.5rem;"></span> Live
+            </span>
+        </h5>
+        <div class="d-flex align-items-center gap-2">
+            <small class="text-muted" id="liveUpdatedAt">Loading...</small>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="liveRefreshBtn" title="Refresh now">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="accordion" id="liveReportsAccordion">
+
+            <!-- 1. Enrollment Status (+ Section Occupancy shown per grade, on click) -->
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseEnrollment">
+                        <i class="fas fa-user-check text-primary me-2"></i>Enrollment Status (per Grade Level)
+                    </button>
+                </h2>
+                <div id="collapseEnrollment" class="accordion-collapse collapse show">
+                    <div class="accordion-body">
+                        <p class="text-muted small mb-2">Click a grade level row to see its section occupancy.</p>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Grade Level</th>
+                                        <th class="text-center">Pending</th>
+                                        <th class="text-center">Approved</th>
+                                        <th class="text-center">Rejected</th>
+                                        <th class="text-center">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="liveEnrollmentStatusBody">
+                                    <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+                                </tbody>
+                                <tfoot id="liveEnrollmentStatusFoot"></tfoot>
+                            </table>
+                        </div>
+
+                        <!-- Section Occupancy detail — filled in only when a grade row above is clicked -->
+                        <div id="gradeSectionDetail" class="mt-3" style="display:none;">
+                            <hr>
+                            <h6 class="text-primary mb-2">
+                                <i class="fas fa-chalkboard me-2"></i>Section Occupancy —
+                                <span id="gradeSectionDetailTitle"></span>
+                            </h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Section</th>
+                                            <th class="text-center">Capacity</th>
+                                            <th class="text-center">Approved</th>
+                                            <th class="text-center">Pending</th>
+                                            <th class="text-center">Remaining</th>
+                                            <th style="min-width:120px;">Occupancy</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="liveSectionOccupancyBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Grade Submission Tracker -->
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseGradeTracker">
+                        <i class="fas fa-tasks text-primary me-2"></i>Grade Submission Tracker
+                    </button>
+                </h2>
+                <div id="collapseGradeTracker" class="accordion-collapse collapse">
+                    <div class="accordion-body">
+                        <div class="d-flex justify-content-end mb-2">
+                            <select id="liveTermSelect" class="form-select form-select-sm" style="width:auto;">
+                                <option value="1st Quarter">1st Quarter</option>
+                                <option value="2nd Quarter">2nd Quarter</option>
+                                <option value="3rd Quarter">3rd Quarter</option>
+                                <option value="4th Quarter">4th Quarter</option>
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Teacher</th>
+                                        <th>Subject</th>
+                                        <th>Section</th>
+                                        <th class="text-center">Graded / Expected</th>
+                                        <th class="text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="liveGradeCompletionBody">
+                                    <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. At-Risk / Failing Students — summary only, full list moved to its own page -->
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAtRisk">
+                        <i class="fas fa-exclamation-triangle text-primary me-2"></i>At-Risk &amp; Failing Students
+                        <span class="badge bg-warning text-dark ms-2" id="atRiskCountBadge">0</span>
+                    </button>
+                </h2>
+                <div id="collapseAtRisk" class="accordion-collapse collapse">
+                    <div class="accordion-body">
+                        <p class="mb-2" id="atRiskSummaryText">Loading...</p>
+                        <a href="at_risk.php" class="btn btn-sm btn-warning">
+                            <i class="fas fa-list me-1"></i>View At-Risk Students
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Teacher Load -->
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTeacherLoad">
+                        <i class="fas fa-chalkboard-teacher text-primary me-2"></i>Teacher Load
+                    </button>
+                </h2>
+                <div id="collapseTeacherLoad" class="accordion-collapse collapse">
+                    <div class="accordion-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Teacher</th>
+                                        <th class="text-center">Subjects Handled</th>
+                                        <th class="text-center">Sections Handled</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="liveTeacherLoadBody">
+                                    <tr><td colspan="3" class="text-center text-muted py-3">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 <!-- Report Generation Form -->
 <div class="card shadow-sm rounded-3 mb-4">
     <div class="card-body">
         <h5 class="mb-3"><i class="fas fa-cog text-primary me-2"></i>Generate Report</h5>
-        <form method="GET" action="" class="row g-3" target="_blank">
+        <form method="GET" action="generate.php" class="row g-3" target="_blank">
             <div class="col-md-3">
                 <label class="form-label">Report Type <span class="text-danger">*</span></label>
                 <select name="report_type" class="form-select" required>
@@ -427,31 +227,36 @@ include '../../includes/header.php';
                     <option value="sf9">SF9 - Report Card</option>
                     <option value="grade_summary">Grade Summary</option>
                     <option value="report_card">Report Card</option>
+                    <option value="at_risk_student">At-Risk Student Report</option>
                 </select>
             </div>
             <div class="col-md-3">
                 <label class="form-label">Grade Level</label>
-                <select name="grade_level" class="form-select">
+                <select name="grade_level" id="reportGradeLevel" class="form-select">
                     <option value="">All Grade Levels</option>
                     <?php foreach ($grade_levels as $g): ?>
-                        <option value="<?php echo $g; ?>"><?php echo $g; ?></option>
+                        <option value="<?php echo $g; ?>" <?php echo ($grade_level === $g) ? 'selected' : ''; ?>><?php echo $g; ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div class="col-md-3">
                 <label class="form-label">Section</label>
-                <select name="section_id" class="form-select">
+                <select name="section_id" id="reportSection" class="form-select">
                     <option value="">All Sections</option>
                     <?php foreach ($sections as $sec): ?>
-                        <option value="<?php echo $sec['section_id']; ?>">
+                        <option value="<?php echo $sec['section_id']; ?>"
+                                data-grade="<?php echo htmlspecialchars($sec['grade_level']); ?>"
+                                <?php echo ($section_id === (int)$sec['section_id']) ? 'selected' : ''; ?>>
                             <?php echo htmlspecialchars($sec['section_name']); ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label">Student (for SF9/Report Card)</label>
-                <input type="number" name="student_id" class="form-control" placeholder="Enter Student ID">
+                <label class="form-label">Student (for SF9, Report Card, At-Risk)</label>
+                <input type="number" name="student_id" id="reportStudentId" class="form-control" placeholder="Enter Student ID"
+                       value="<?php echo $student_id ? (int)$student_id : ''; ?>">
+                <small class="text-muted">If a student is picked with SF5, you'll get that student's focused report instead of the whole section.</small>
             </div>
             <div class="col-12">
                 <button type="submit" class="btn btn-primary">
@@ -471,15 +276,15 @@ include '../../includes/header.php';
             </div>
             <div class="card-body">
                 <div class="list-group">
-                    <a href="?report_type=sf1" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" target="_blank">
+                    <a href="generate.php?report_type=sf1" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" target="_blank">
                         <span><i class="fas fa-users me-2"></i>SF1 - School Register</span>
                         <span class="badge bg-primary">All Students</span>
                     </a>
-                    <a href="?report_type=sf5" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" target="_blank">
+                    <a href="generate.php?report_type=sf5" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" target="_blank">
                         <span><i class="fas fa-chart-bar me-2"></i>SF5 - Promotion Report</span>
                         <span class="badge bg-primary">All Students</span>
                     </a>
-                    <a href="?report_type=grade_summary" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" target="_blank">
+                    <a href="generate.php?report_type=grade_summary" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" target="_blank">
                         <span><i class="fas fa-calculator me-2"></i>Grade Summary</span>
                         <span class="badge bg-primary">All Students</span>
                     </a>
@@ -509,36 +314,250 @@ include '../../includes/header.php';
     </div>
 </div>
 
-<!-- Display Generated Report -->
-<?php if ($generated_report): ?>
-<div class="card shadow-sm rounded-3 mt-4">
-    <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0"><i class="fas fa-eye text-primary me-2"></i>Generated Report</h5>
-        <div>
-            <button class="btn btn-sm btn-success" onclick="exportToPDF()">
-                <i class="fas fa-file-pdf me-1"></i>PDF
-            </button>
-            <button class="btn btn-sm btn-primary" onclick="window.print()">
-                <i class="fas fa-print me-1"></i>Print
-            </button>
-        </div>
-    </div>
-    <div class="card-body" id="report-content">
-        <?php echo $generated_report; ?>
-    </div>
-</div>
-
-<script>
-function exportToPDF() {
-    window.print();
-}
-</script>
-<?php endif; ?>
-
 <script>
 function exportTable() {
     showToast('Export feature coming soon!', 'info');
 }
+</script>
+<script>
+// ============================================================
+// LIVE REPORTS DASHBOARD — fetches modules/reports/live_data.php,
+// renders it, then polls on an interval so the numbers stay connected
+// to the database without a full page reload.
+// ============================================================
+(function () {
+    var REFRESH_INTERVAL_MS = 20000; // 20s
+    var termSelect = document.getElementById('liveTermSelect');
+    var refreshBtn = document.getElementById('liveRefreshBtn');
+    var updatedAtEl = document.getElementById('liveUpdatedAt');
+    var statusBadge = document.getElementById('liveStatusBadge');
+    var pollTimer = null;
+    var latestSectionOccupancy = []; // kept in memory so clicking a grade row doesn't need another request
+    var openGrade = null; // which grade's sections are currently shown
+
+    function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.textContent = (str === null || str === undefined) ? '' : String(str);
+        return div.innerHTML;
+    }
+
+    function renderEnrollmentStatus(rows, totals) {
+        var body = document.getElementById('liveEnrollmentStatusBody');
+        var foot = document.getElementById('liveEnrollmentStatusFoot');
+        if (!rows || rows.length === 0) {
+            body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No enrollment data yet.</td></tr>';
+            foot.innerHTML = '';
+            return;
+        }
+        body.innerHTML = rows.map(function (r) {
+            return '<tr class="grade-row" data-grade="' + escapeHtml(r.grade_level) + '" style="cursor:pointer;" title="Click to view section occupancy">' +
+                '<td>' + escapeHtml(r.grade_level) + ' <i class="fas fa-chevron-right text-muted small"></i></td>' +
+                '<td class="text-center"><span class="badge bg-warning text-dark">' + r.pending + '</span></td>' +
+                '<td class="text-center"><span class="badge bg-success">' + r.approved + '</span></td>' +
+                '<td class="text-center"><span class="badge bg-danger">' + r.rejected + '</span></td>' +
+                '<td class="text-center"><strong>' + r.total + '</strong></td>' +
+                '</tr>';
+        }).join('');
+        if (totals) {
+            foot.innerHTML = '<tr class="table-light">' +
+                '<td><strong>Overall</strong></td>' +
+                '<td class="text-center"><strong>' + (totals.pending || 0) + '</strong></td>' +
+                '<td class="text-center"><strong>' + (totals.approved || 0) + '</strong></td>' +
+                '<td class="text-center"><strong>' + (totals.rejected || 0) + '</strong></td>' +
+                '<td class="text-center"><strong>' + (totals.total || 0) + '</strong></td>' +
+                '</tr>';
+        }
+
+        // Wire up click-to-expand on each grade row
+        Array.prototype.forEach.call(body.querySelectorAll('.grade-row'), function (row) {
+            row.addEventListener('click', function () {
+                showGradeSections(row.dataset.grade);
+            });
+        });
+
+        // If a grade was already open before this refresh, keep it open with fresh data
+        if (openGrade) {
+            showGradeSections(openGrade);
+        }
+    }
+
+    function showGradeSections(grade) {
+        openGrade = grade;
+        var detail = document.getElementById('gradeSectionDetail');
+        var title = document.getElementById('gradeSectionDetailTitle');
+        var body = document.getElementById('liveSectionOccupancyBody');
+
+        var rows = latestSectionOccupancy.filter(function (s) { return s.grade_level === grade; });
+
+        title.textContent = grade;
+        detail.style.display = '';
+
+        if (rows.length === 0) {
+            body.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">No active sections for ' + escapeHtml(grade) + '.</td></tr>';
+            return;
+        }
+        body.innerHTML = rows.map(function (s) {
+            var barColor = s.percent_full >= 100 ? 'bg-danger' : (s.percent_full >= 80 ? 'bg-warning' : 'bg-success');
+            var label = escapeHtml(s.section_name) + (s.strand ? ' (' + escapeHtml(s.strand) + ')' : '');
+            return '<tr>' +
+                '<td>' + label + '</td>' +
+                '<td class="text-center">' + s.capacity + '</td>' +
+                '<td class="text-center"><span class="badge bg-success">' + s.approved + '</span></td>' +
+                '<td class="text-center"><span class="badge bg-warning text-dark">' + s.pending + '</span></td>' +
+                '<td class="text-center">' + (s.remaining <= 0 ? '<span class="badge bg-danger">Full</span>' : s.remaining) + '</td>' +
+                '<td>' +
+                    '<div class="progress" style="height:8px;">' +
+                        '<div class="progress-bar ' + barColor + '" style="width:' + s.percent_full + '%"></div>' +
+                    '</div>' +
+                    '<small class="text-muted">' + s.percent_full + '%</small>' +
+                '</td>' +
+                '</tr>';
+        }).join('');
+
+        detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderGradeCompletion(rows) {
+        var body = document.getElementById('liveGradeCompletionBody');
+        if (!rows || rows.length === 0) {
+            body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No subject assignments for this school year.</td></tr>';
+            return;
+        }
+        body.innerHTML = rows.map(function (r) {
+            var statusBadgeHtml = r.complete
+                ? '<span class="badge bg-success">Complete</span>'
+                : '<span class="badge bg-warning text-dark">Incomplete</span>';
+            return '<tr>' +
+                '<td>' + escapeHtml(r.teacher_name) + '</td>' +
+                '<td>' + escapeHtml(r.subject_name) + '</td>' +
+                '<td>' + escapeHtml(r.section_name) + ' <small class="text-muted">(' + escapeHtml(r.grade_level) + ')</small></td>' +
+                '<td class="text-center">' + r.graded_students + ' / ' + r.expected_students + '</td>' +
+                '<td class="text-center">' + statusBadgeHtml + '</td>' +
+                '</tr>';
+        }).join('');
+    }
+
+    function renderAtRiskSummary(atRisk, failing) {
+        var countBadge = document.getElementById('atRiskCountBadge');
+        var summaryText = document.getElementById('atRiskSummaryText');
+        var atRiskCount = (atRisk || []).length;
+        var failingCount = (failing || []).length;
+        var total = atRiskCount + failingCount;
+
+        countBadge.textContent = total;
+        countBadge.className = 'badge ms-2 ' + (total > 0 ? 'bg-warning text-dark' : 'bg-secondary');
+
+        if (total === 0) {
+            summaryText.textContent = 'No at-risk or failing students right now.';
+        } else {
+            summaryText.textContent = failingCount + ' student(s) currently failing, ' + atRiskCount + ' student(s) at risk.';
+        }
+    }
+
+    function renderTeacherLoad(rows) {
+        var body = document.getElementById('liveTeacherLoadBody');
+        if (!rows || rows.length === 0) {
+            body.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">No teacher assignments for this school year.</td></tr>';
+            return;
+        }
+        body.innerHTML = rows.map(function (t) {
+            return '<tr>' +
+                '<td>' + escapeHtml(t.teacher_name) + '</td>' +
+                '<td class="text-center">' + t.subjects_count + '</td>' +
+                '<td class="text-center">' + t.sections_count + '</td>' +
+                '</tr>';
+        }).join('');
+    }
+
+    function loadLiveData() {
+        var term = termSelect ? termSelect.value : '1st Quarter';
+        statusBadge.classList.remove('bg-danger');
+        statusBadge.classList.add('bg-success');
+
+        fetch('live_data.php?term=' + encodeURIComponent(term), { credentials: 'same-origin' })
+            .then(function (res) {
+                if (!res.ok) throw new Error('Request failed: ' + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                latestSectionOccupancy = data.section_occupancy || [];
+                renderEnrollmentStatus(data.enrollment_status, data.enrollment_totals);
+                renderGradeCompletion(data.grade_completion);
+                renderAtRiskSummary(data.at_risk, data.failing);
+                renderTeacherLoad(data.teacher_load);
+                updatedAtEl.textContent = 'Updated ' + data.generated_at;
+            })
+            .catch(function (err) {
+                statusBadge.classList.remove('bg-success');
+                statusBadge.classList.add('bg-danger');
+                updatedAtEl.textContent = 'Failed to refresh — will retry';
+                console.error('Live report refresh failed:', err);
+            });
+    }
+
+    if (refreshBtn) refreshBtn.addEventListener('click', loadLiveData);
+    if (termSelect) termSelect.addEventListener('change', loadLiveData);
+
+    loadLiveData();
+    pollTimer = setInterval(loadLiveData, REFRESH_INTERVAL_MS);
+
+    // Stop polling if the tab is hidden, resume when visible again — avoids
+    // hammering the server with requests for tabs nobody's looking at.
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            clearInterval(pollTimer);
+        } else {
+            loadLiveData();
+            pollTimer = setInterval(loadLiveData, REFRESH_INTERVAL_MS);
+        }
+    });
+})();
+</script>
+
+<script>
+// Realtime filter: Section dropdown only shows sections that belong to the
+// currently selected Grade Level. Runs on page load too, so a report
+// re-opened with ?grade_level=... in the URL filters correctly right away.
+(function () {
+    var gradeSelect = document.getElementById('reportGradeLevel');
+    var sectionSelect = document.getElementById('reportSection');
+    if (!gradeSelect || !sectionSelect) return;
+
+    var sectionOptions = Array.prototype.slice.call(sectionSelect.options);
+
+    function filterSections() {
+        var selectedGrade = gradeSelect.value;
+        var currentSectionValue = sectionSelect.value;
+        var currentStillValid = false;
+
+        sectionOptions.forEach(function (opt) {
+            // Always keep the "All Sections" placeholder (no data-grade) visible
+            if (!opt.dataset.grade) {
+                opt.hidden = false;
+                opt.disabled = false;
+                return;
+            }
+
+            var matches = !selectedGrade || opt.dataset.grade === selectedGrade;
+            opt.hidden = !matches;
+            opt.disabled = !matches;
+
+            if (matches && opt.value === currentSectionValue) {
+                currentStillValid = true;
+            }
+        });
+
+        // If the section that was selected no longer matches the chosen
+        // grade level, reset back to "All Sections" instead of leaving a
+        // stale, hidden option selected.
+        if (currentSectionValue && !currentStillValid) {
+            sectionSelect.value = '';
+        }
+    }
+
+    gradeSelect.addEventListener('change', filterSections);
+    filterSections(); // initialize on page load
+})();
 </script>
 
 <?php include '../../includes/footer.php'; ?>

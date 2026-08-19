@@ -47,67 +47,170 @@ if (isset($_GET['lrn']) && !empty($_GET['lrn'])) {
 }
 
 // ============================================================
-// FIXED FUNCTION: Auto-assign section based on grade
+// AUTO-ASSIGN SECTION — homogeneous (A, B) then heterogeneous (C, D, E, ...)
 // ============================================================
-function autoAssignSection($grade_level, $average_grade, $strand = '') {
-    global $sections;
-    
-    if ($average_grade >= 90) {
-        $tier = 'A';
-    } elseif ($average_grade >= 85) {
-        $tier = 'B';
-    } elseif ($average_grade >= 80) {
-        $tier = 'C';
-    } elseif ($average_grade >= 75) {
-        $tier = 'D';
-    } else {
-        $tier = 'E';
+// Rules (as specified by the registrar):
+// 1. Sections A and B are HOMOGENEOUS — reserved only for students whose
+//    average grade is >= HOMOGENEOUS_THRESHOLD (default 90). A fills first,
+//    then B once A is full.
+// 2. Any student who doesn't qualify for A/B (average below the threshold),
+//    OR who does qualify but A and B are both already full, goes into the
+//    HETEROGENEOUS pool: C, then D, then E, etc. — mixed grade ranges,
+//    first-available, in order.
+// 3. Once every existing section for that grade level (and strand, for SHS)
+//    is full, a brand new section is created automatically (next letter)
+//    so walk-in enrollment is never blocked.
+//
+// IMPORTANT: Because "current_enrollment" on the sections table is only
+// incremented when an enrollment is APPROVED (see approve.php), checking
+// capacity using that column alone lets many still-Pending walk-ins pile
+// into the same section before any of them are approved. To keep counts
+// accurate at the moment of walk-in enrollment, we treat a section's
+// occupancy as: current_enrollment (approved) + count of Pending
+// enrollments already routed to that section for the same school year.
+
+define('HOMOGENEOUS_SLOTS', 2);      // first N sections per grade/strand = A, B
+define('HOMOGENEOUS_THRESHOLD', 90); // minimum average to qualify for A/B
+
+function getSectionLetter($section_name) {
+    $trimmed = rtrim(trim($section_name));
+    $last = strtoupper(substr($trimmed, -1));
+    return preg_match('/^[A-Z]$/', $last) ? $last : null;
+}
+
+function getSectionOccupancy($section_id, $school_year_id) {
+    $section = getRecord("SELECT current_enrollment FROM sections WHERE section_id = ?", [$section_id]);
+    $approved = intval($section['current_enrollment'] ?? 0);
+
+    $pending = getRecord(
+        "SELECT COUNT(*) as cnt FROM enrollments 
+         WHERE section_id = ? AND school_year_id = ? AND enrollment_status = 'Pending'",
+        [$section_id, $school_year_id]
+    );
+    $pending_count = intval($pending['cnt'] ?? 0);
+
+    return $approved + $pending_count;
+}
+
+function createNextSection($grade_level, $strand, $is_shs, $existing_sections, $school_year_id) {
+    // Figure out the next unused letter after whatever already exists
+    $used_letters = [];
+    foreach ($existing_sections as $s) {
+        $letter = getSectionLetter($s['section_name']);
+        if ($letter) $used_letters[] = $letter;
     }
-    
-    $is_shs = ($grade_level === 'Grade 11' || $grade_level === 'Grade 12');
-    $target_section = null;
-    $max_capacity = 45;
-    
-    // First try: Find section with exact tier match
-    foreach ($sections as $section) {
-        if ($section['grade_level'] != $grade_level) continue;
-        if ($is_shs && !empty($strand) && $section['strand'] != $strand) continue;
-        
-        $section_name = $section['section_name'];
-        $section_tier = substr($section_name, -1);
-        
-        if (in_array($section_tier, ['A', 'B', 'C', 'D', 'E'])) {
-            if ($section_tier != $tier) continue;
-        } else {
-            if (strpos($section_name, $tier) === false) continue;
-        }
-        
-        $current_enrollment = intval($section['current_enrollment'] ?? 0);
-        $capacity = intval($section['capacity'] ?? $max_capacity);
-        
-        if ($current_enrollment < $capacity) {
-            $target_section = $section;
+
+    $next_letter = null;
+    for ($i = 0; $i < 26; $i++) {
+        $candidate = chr(65 + $i); // A, B, C, ...
+        if (!in_array($candidate, $used_letters, true)) {
+            $next_letter = $candidate;
             break;
         }
     }
-    
-    // Second try: Find ANY available section
-    if (!$target_section) {
-        foreach ($sections as $section) {
-            if ($section['grade_level'] != $grade_level) continue;
-            if ($is_shs && !empty($strand) && $section['strand'] != $strand) continue;
-            
-            $current_enrollment = intval($section['current_enrollment'] ?? 0);
-            $capacity = intval($section['capacity'] ?? $max_capacity);
-            
-            if ($current_enrollment < $capacity) {
-                $target_section = $section;
-                break;
+    if ($next_letter === null) {
+        return null; // ran out of letters (26 sections for one grade/strand) — bail out
+    }
+
+    $grade_num = preg_replace('/[^0-9]/', '', $grade_level);
+    if ($grade_num === '') $grade_num = $grade_level;
+
+    if ($is_shs && !empty($strand)) {
+        $section_name = $grade_num . '-' . $strand . ' ' . $next_letter;
+        $default_capacity = 40;
+    } else {
+        $section_name = $grade_num . '-' . $next_letter;
+        $default_capacity = 45;
+    }
+
+    $sy = getRecord("SELECT sy_name FROM school_years WHERE sy_id = ?", [$school_year_id]);
+    $academic_year = $sy['sy_name'] ?? (date('Y') . '-' . (date('Y') + 1));
+
+    // Avoid duplicate inserts if another request already created this section
+    $existing_dupe = getRecord(
+        "SELECT section_id, section_name, grade_level, strand, is_senior_high, capacity, current_enrollment 
+         FROM sections WHERE section_name = ? AND academic_year = ? LIMIT 1",
+        [$section_name, $academic_year]
+    );
+    if ($existing_dupe) {
+        return $existing_dupe;
+    }
+
+    $capacity = !empty($existing_sections) ? intval($existing_sections[0]['capacity'] ?? $default_capacity) : $default_capacity;
+
+    $sql = "INSERT INTO sections (section_name, grade_level, strand, is_senior_high, academic_year, capacity, current_enrollment, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, 0, 1)";
+    $section_id = insertRecord($sql, [
+        $section_name, $grade_level, $is_shs ? $strand : null, $is_shs ? 1 : 0, $academic_year, $capacity
+    ]);
+
+    if ($section_id === false) {
+        return null;
+    }
+
+    if (isset($_SESSION['user_id'])) {
+        logActivity($_SESSION['user_id'], 'enrollment', 'Auto-created section',
+            "Automatically created section {$section_name} because all existing {$grade_level}" .
+            (!empty($strand) ? " ({$strand})" : "") . " sections were full.");
+    }
+
+    return [
+        'section_id' => $section_id,
+        'section_name' => $section_name,
+        'grade_level' => $grade_level,
+        'strand' => $is_shs ? $strand : null,
+        'is_senior_high' => $is_shs ? 1 : 0,
+        'capacity' => $capacity,
+        'current_enrollment' => 0,
+    ];
+}
+
+function autoAssignSection($grade_level, $average_grade, $strand, $school_year_id) {
+    global $sections;
+
+    $is_shs = ($grade_level === 'Grade 11' || $grade_level === 'Grade 12');
+
+    // All active sections for this grade level (and strand, for SHS)
+    $grade_sections = array_values(array_filter($sections, function ($s) use ($grade_level, $is_shs, $strand) {
+        if ($s['grade_level'] != $grade_level) return false;
+        if ($is_shs && !empty($strand) && $s['strand'] != $strand) return false;
+        return true;
+    }));
+
+    // Sort by letter suffix (A, B, C, ...) so tiering is predictable
+    usort($grade_sections, function ($a, $b) {
+        $la = getSectionLetter($a['section_name']) ?? 'Z';
+        $lb = getSectionLetter($b['section_name']) ?? 'Z';
+        return strcmp($la, $lb);
+    });
+
+    $homogeneous = array_slice($grade_sections, 0, HOMOGENEOUS_SLOTS);   // A, B
+    $heterogeneous = array_slice($grade_sections, HOMOGENEOUS_SLOTS);    // C, D, E, ...
+
+    // Step 1: qualifies for the homogeneous (high-average) sections — try A then B
+    if ($average_grade >= HOMOGENEOUS_THRESHOLD) {
+        foreach ($homogeneous as $section) {
+            $capacity = intval($section['capacity'] ?? 45);
+            $occupancy = getSectionOccupancy($section['section_id'], $school_year_id);
+            if ($occupancy < $capacity) {
+                return $section;
             }
         }
     }
-    
-    return $target_section;
+
+    // Step 2: heterogeneous overflow pool — any average grade lands here once
+    // A/B don't apply (grade too low) or A/B are already full
+    foreach ($heterogeneous as $section) {
+        $capacity = intval($section['capacity'] ?? 45);
+        $occupancy = getSectionOccupancy($section['section_id'], $school_year_id);
+        if ($occupancy < $capacity) {
+            return $section;
+        }
+    }
+
+    // Step 3: every existing section for this grade/strand is full (or none
+    // exist yet beyond A/B) — automatically open a new section
+    return createNextSection($grade_level, $strand, $is_shs, $grade_sections, $school_year_id);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -160,8 +263,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $assigned_section = null;
         if (empty($errors) && $average_grade > 0) {
-            $assigned_section = autoAssignSection($grade_level, $average_grade, $strand);
-            // Don't throw error if no section found
+            $assigned_section = autoAssignSection($grade_level, $average_grade, $strand, $school_year_id);
+            // Don't throw error if no section found — createNextSection() inside
+            // autoAssignSection() will open a new section automatically if needed
         }
         
         if (empty($errors)) {

@@ -21,9 +21,11 @@ $upload_success = '';
 
 // Get student data
 $student = getRecord("
-    SELECT s.*, sec.section_name, sy.sy_name
+    SELECT s.*, sec.section_name, sec.adviser_id, sy.sy_name,
+           CONCAT(adv.last_name, ', ', adv.first_name) AS adviser_name
     FROM students s
     LEFT JOIN sections sec ON s.section_id = sec.section_id
+    LEFT JOIN users adv ON sec.adviser_id = adv.user_id
     LEFT JOIN school_years sy ON s.school_year_id = sy.sy_id
     WHERE s.student_id = ?
 ", [$student_id]);
@@ -274,6 +276,7 @@ $page_title = 'My Profile';
                             <hr><h6 class="mb-3"><i class="fas fa-graduation-cap text-primary me-2"></i>Academic Information</h6>
                             <div class="info-row"><span class="info-label">Grade Level:</span><span class="info-value"><?php echo htmlspecialchars($student['grade_level']); ?></span></div>
                             <div class="info-row"><span class="info-label">Section:</span><span class="info-value"><?php echo htmlspecialchars($student['section_name'] ?? 'Not Assigned'); ?></span></div>
+                            <div class="info-row"><span class="info-label">Adviser:</span><span class="info-value"><?php echo htmlspecialchars($student['adviser_name'] ?? 'Not yet assigned'); ?></span></div>
                             <?php if (!empty($student['strand'])): ?>
                             <div class="info-row"><span class="info-label">Strand:</span><span class="info-value"><span class="badge bg-info"><?php echo htmlspecialchars($student['strand']); ?></span></span></div>
                             <?php endif; ?>

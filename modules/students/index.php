@@ -28,10 +28,12 @@ $school_year_id = $active_sy ? $active_sy['sy_id'] : 0;
 
 // Get all sections grouped by grade level
 $all_sections = getRecords("
-    SELECT section_id, section_name, grade_level, strand, capacity, current_enrollment
-    FROM sections 
-    WHERE is_active = 1 
-    ORDER BY grade_level, section_name
+    SELECT s.section_id, s.section_name, s.grade_level, s.strand, s.capacity, s.current_enrollment,
+           CONCAT(adv.last_name, ', ', adv.first_name) AS adviser_name
+    FROM sections s
+    LEFT JOIN users adv ON s.adviser_id = adv.user_id
+    WHERE s.is_active = 1 
+    ORDER BY s.grade_level, s.section_name
 ");
 
 // Group sections by grade level
@@ -79,7 +81,12 @@ $section_students = [];
 $section_info = null;
 
 if ($selected_section > 0) {
-    $section_info = getRecord("SELECT * FROM sections WHERE section_id = ?", [$selected_section]);
+    $section_info = getRecord("
+        SELECT sec.*, CONCAT(adv.last_name, ', ', adv.first_name) AS adviser_name
+        FROM sections sec
+        LEFT JOIN users adv ON sec.adviser_id = adv.user_id
+        WHERE sec.section_id = ?
+    ", [$selected_section]);
     if ($section_info) {
         $section_students = getRecords("
             SELECT s.student_id, s.lrn, s.first_name, s.last_name, s.middle_name,
@@ -591,6 +598,9 @@ include '../../includes/header.php';
                                             <?php echo $sec['current_enrollment'] ?? 0; ?>/<?php echo $sec['capacity'] ?? 45; ?>
                                         </span>
                                     </div>
+                                    <div class="text-muted small mt-1">
+                                        <i class="fas fa-chalkboard-teacher me-1"></i><?php echo htmlspecialchars($sec['adviser_name'] ?? 'No adviser'); ?>
+                                    </div>
                                     <?php if ($is_selected): ?>
                                         <span class="badge bg-primary mt-1">Viewing</span>
                                     <?php endif; ?>
@@ -617,6 +627,10 @@ include '../../includes/header.php';
                 <i class="fas fa-users text-primary me-2"></i>
                 Students in <?php echo htmlspecialchars($section_info['section_name']); ?>
                 <span class="badge bg-secondary ms-2"><?php echo count($section_students); ?> students</span>
+                <div class="mt-1" style="font-size: 13px; font-weight: 400; color: #888;">
+                    <i class="fas fa-chalkboard-teacher me-1"></i> Adviser:
+                    <?php echo htmlspecialchars($section_info['adviser_name'] ?? 'Not yet assigned'); ?>
+                </div>
             </h5>
             <div>
                 <a href="?grade=<?php echo urlencode($selected_grade); ?>&strand=<?php echo urlencode($selected_strand); ?>&section=0" 

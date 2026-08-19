@@ -83,6 +83,11 @@ $section_info = null;
 if ($selected_section > 0) {
     $section_info = getRecord("SELECT * FROM sections WHERE section_id = ?", [$selected_section]);
     if ($section_info) {
+        $current_adviser = null;
+        if (!empty($section_info['adviser_id'])) {
+            $current_adviser = getRecord("SELECT user_id, first_name, last_name FROM users WHERE user_id = ?", [$section_info['adviser_id']]);
+        }
+
         // Get subjects with teacher assignments for this specific section
         $sql = "SELECT s.*, 
                        ts.ts_id,
@@ -193,6 +198,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     header('Location: index.php?grade=' . urlencode($selected_grade) . '&strand=' . urlencode($selected_strand) . '&section=' . $selected_section . '&subject=' . urlencode($selected_subject));
     exit;
 }
+
+// Handle section adviser assignment (Admin sets which teacher is the homeroom
+// adviser of a section — this is what shows up in Grade Management for the admin).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'set_adviser') {
+    if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+        $_SESSION['error_message'] = 'Invalid security token.';
+    } else {
+        $adviser_section_id = intval($_POST['section_id'] ?? 0);
+        $adviser_id = intval($_POST['adviser_id'] ?? 0); // 0 = remove adviser
+
+        if (empty($adviser_section_id)) {
+            $_SESSION['error_message'] = 'Invalid section.';
+        } else {
+            $new_adviser_id = $adviser_id > 0 ? $adviser_id : null;
+            $result = executeQuery("UPDATE sections SET adviser_id = ? WHERE section_id = ?", [$new_adviser_id, $adviser_section_id]);
+
+            if ($result) {
+                $sec_name = getRecord("SELECT section_name FROM sections WHERE section_id = ?", [$adviser_section_id]);
+                if ($new_adviser_id) {
+                    $adv = getRecord("SELECT first_name, last_name FROM users WHERE user_id = ?", [$new_adviser_id]);
+                    logActivity($_SESSION['user_id'], 'Assigned section adviser', 'teachers',
+                               "Set {$adv['first_name']} {$adv['last_name']} as adviser of " . ($sec_name['section_name'] ?? $adviser_section_id));
+                    $_SESSION['success_message'] = 'Adviser assigned successfully!';
+                } else {
+                    logActivity($_SESSION['user_id'], 'Removed section adviser', 'teachers',
+                               "Removed adviser from " . ($sec_name['section_name'] ?? $adviser_section_id));
+                    $_SESSION['success_message'] = 'Adviser removed.';
+                }
+            } else {
+                $_SESSION['error_message'] = 'Failed to update adviser.';
+            }
+        }
+    }
+    header('Location: index.php?grade=' . urlencode($selected_grade) . '&strand=' . urlencode($selected_strand) . '&section=' . $selected_section . '&subject=' . urlencode($selected_subject));
+    exit;
+}
+
+// All active Teacher accounts, for the adviser dropdown
+$all_teachers_for_adviser = getRecords("
+    SELECT u.user_id, u.first_name, u.last_name
+    FROM users u
+    JOIN roles r ON u.role_id = r.role_id
+    WHERE r.role_name = 'Teacher' AND u.is_active = 1
+    ORDER BY u.last_name, u.first_name
+");
 
 include '../../includes/header.php';
 ?>
@@ -477,6 +527,64 @@ include '../../includes/header.php';
                         </a>
                     </div>
                 <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+<!-- ============================================================ -->
+<!-- SECTION ADVISER (Admin assigns the homeroom adviser for this section) -->
+<!-- ============================================================ -->
+<?php if ($selected_section > 0 && $section_info): ?>
+    <div class="card shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white border-0 pt-3">
+            <h5 class="mb-0"><i class="fas fa-chalkboard-teacher text-primary me-2"></i>Section Adviser</h5>
+        </div>
+        <div class="card-body">
+            <?php if (isset($_SESSION['success_message'])): ?>
+                <div class="alert alert-success alert-dismissible fade show">
+                    <i class="fas fa-check-circle me-2"></i> <?php echo $_SESSION['success_message']; ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <?php unset($_SESSION['success_message']); ?>
+            <?php endif; ?>
+            <?php if (isset($_SESSION['error_message'])): ?>
+                <div class="alert alert-danger alert-dismissible fade show">
+                    <i class="fas fa-exclamation-circle me-2"></i> <?php echo $_SESSION['error_message']; ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <?php unset($_SESSION['error_message']); ?>
+            <?php endif; ?>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <div>
+                    <div class="text-muted small mb-1">Currently assigned</div>
+                    <?php if ($current_adviser): ?>
+                        <span class="badge bg-success" style="font-size: 14px;">
+                            <i class="fas fa-user-check me-1"></i>
+                            <?php echo htmlspecialchars($current_adviser['last_name'] . ', ' . $current_adviser['first_name']); ?>
+                        </span>
+                    <?php else: ?>
+                        <span class="badge bg-secondary" style="font-size: 14px;">No adviser assigned</span>
+                    <?php endif; ?>
+                </div>
+
+                <form method="POST" action="" class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
+                    <input type="hidden" name="action" value="set_adviser">
+                    <input type="hidden" name="section_id" value="<?php echo $selected_section; ?>">
+                    <select name="adviser_id" class="form-select" style="width: 240px;">
+                        <option value="0">-- No adviser --</option>
+                        <?php foreach ($all_teachers_for_adviser as $t): ?>
+                            <option value="<?php echo $t['user_id']; ?>" <?php echo ($current_adviser && $current_adviser['user_id'] == $t['user_id']) ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($t['last_name'] . ', ' . $t['first_name']); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="btn btn-primary text-nowrap">
+                        <i class="fas fa-save me-1"></i> Save
+                    </button>
+                </form>
             </div>
         </div>
     </div>
